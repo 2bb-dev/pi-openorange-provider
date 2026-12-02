@@ -120,7 +120,59 @@ describe("login", () => {
 		const provider = createOpenOrangeProvider();
 		await expect(
 			provider.auth.apiKey?.login?.(interaction(["acme.openorange.ai", "sk-bad"])),
-		).rejects.toThrow(/invalid inference key/);
+		).rejects.toThrow("OpenOrange /v1/model/info failed: 401: no. Check the inference key.");
+	});
+
+	it("lists a key's models from the Sunport's customer model info", async () => {
+		// What a Sunport's proxy shows a model key: public names, capabilities and prices, no routes.
+		const sol = {
+			mode: "responses",
+			max_input_tokens: 500_000,
+			max_output_tokens: 128_000,
+			input_cost_per_token: 0.000002,
+			output_cost_per_token: 0.00001,
+			cache_read_input_token_cost: 0.0000001,
+			cache_creation_input_token_cost: 0.0000025,
+			pi_api: "openai-responses",
+			pi_reasoning: true,
+			pi_thinking_level_map: { off: null, minimal: null, low: "low", high: "high", xhigh: "xhigh" },
+		};
+		const opus = {
+			mode: "chat",
+			max_input_tokens: 1_000_000,
+			pi_api: "anthropic-messages",
+			pi_reasoning: true,
+			pi_compat: { forceAdaptiveThinking: true },
+		};
+		stubSunport({
+			modelInfo: {
+				data: [
+					{ model_name: "openai/gpt-6.2-sol", litellm_params: { model: "openai/gpt-6.2-sol" }, model_info: sol },
+					{
+						model_name: "anthropic/claude-opus-5-5",
+						litellm_params: { model: "anthropic/claude-opus-5-5" },
+						model_info: opus,
+					},
+				],
+			},
+		});
+		const provider = createOpenOrangeProvider();
+		await provider.auth.apiKey?.login?.(interaction(["acme.openorange.ai", "sk-test"]));
+		const byId = new Map(provider.getModels().map((model) => [model.id, model]));
+		expect(byId.get("openai/gpt-6.2-sol")).toMatchObject({
+			api: "openai-responses",
+			baseUrl: `${SUNPORT}/v1`,
+			reasoning: true,
+			contextWindow: 500_000,
+			maxTokens: 128_000,
+			cost: { input: 2, output: 10, cacheRead: expect.closeTo(0.1, 10), cacheWrite: 2.5 },
+			thinkingLevelMap: { off: null, minimal: null, low: "low", high: "high", xhigh: "xhigh" },
+		});
+		expect(byId.get("anthropic/claude-opus-5-5")).toMatchObject({
+			api: "anthropic-messages",
+			baseUrl: SUNPORT,
+			compat: { forceAdaptiveThinking: true },
+		});
 	});
 
 	it("still logs in when /key/info is unavailable", async () => {
