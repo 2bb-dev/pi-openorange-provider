@@ -220,10 +220,38 @@ describe("litellm requests", () => {
 		});
 	});
 
-	it("reports an unauthorized key", async () => {
-		stubFetch(new Response("nope", { status: 401, statusText: "Unauthorized" }));
-		await expect(fetchDeployments(SUNPORT, "sk-bad")).rejects.toThrow(OpenOrangeApiError);
-		await expect(fetchDeployments(SUNPORT, "sk-bad")).rejects.toThrow(/invalid inference key/);
+	it("reports an unauthorized key in the Sunport's words", async () => {
+		stubFetch(
+			Response.json(
+				{ error: { message: "Authentication Error, Invalid proxy server token passed.", type: "auth_error" } },
+				{ status: 401, statusText: "Unauthorized" },
+			),
+		);
+		const failure = fetchDeployments(SUNPORT, "sk-bad");
+		await expect(failure).rejects.toThrow(OpenOrangeApiError);
+		await expect(failure).rejects.toThrow(
+			"OpenOrange /v1/model/info failed: 401 Unauthorized: Authentication Error, Invalid proxy server token passed. " +
+				"Check the inference key.",
+		);
+	});
+
+	it("says the key works when only model info is refused", async () => {
+		vi.stubGlobal(
+			"fetch",
+			vi.fn(async (url: string | URL) =>
+				new URL(String(url)).pathname === "/v1/models"
+					? Response.json({ object: "list", data: [{ id: "openai/gpt-6.2-sol", object: "model" }] })
+					: Response.json(
+							{ detail: "Model inventory requires proxy administration access." },
+							{ status: 403, statusText: "Forbidden" },
+						),
+			),
+		);
+		await expect(fetchDeployments(SUNPORT, "sk-test")).rejects.toThrow(
+			"OpenOrange /v1/model/info failed: 403 Forbidden: Model inventory requires proxy administration access. " +
+				"The key works (the Sunport's model list loads with it), but this Sunport doesn't let it read the model " +
+				"details the OpenOrange provider needs. Ask the Sunport's administrator to update OpenOrange.",
+		);
 	});
 
 	it("reports an unreachable Sunport", async () => {

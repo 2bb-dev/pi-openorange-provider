@@ -40,14 +40,25 @@ export async function fetchDeployments(
 	apiKey: string,
 	signal?: AbortSignal,
 ): Promise<LitellmDeployment[]> {
-	const [info, listed] = await Promise.all([
+	const [info, listed] = await Promise.allSettled([
 		request(sunportUrl, "/v1/model/info", apiKey, signal),
-		request(sunportUrl, "/v1/models", apiKey, signal).catch(() => undefined),
+		request(sunportUrl, "/v1/models", apiKey, signal),
 	]);
-	const data = (info as { data?: unknown }).data;
+	if (info.status === "rejected") throw modelInfoFailure(info.reason, listed.status === "fulfilled");
+	const data = (info.value as { data?: unknown }).data;
 	const deployments = Array.isArray(data) ? (data as LitellmDeployment[]) : [];
-	const ids = listedModelIds(listed);
+	const ids = listedModelIds(listed.status === "fulfilled" ? listed.value : undefined);
 	return ids ? deployments.filter((deployment) => ids.has(deployment.model_name?.trim() ?? "")) : deployments;
+}
+
+/** A refused model info call with the same key's model list loading: the key is fine, the Sunport refuses the route. */
+function modelInfoFailure(error: unknown, keyAccepted: boolean): unknown {
+	if (!keyAccepted || !(error instanceof OpenOrangeApiError) || error.status !== 403) return error;
+	return new OpenOrangeApiError(
+		`${error.message} The key works (the Sunport's model list loads with it), but this Sunport doesn't let it ` +
+			"read the model details the OpenOrange provider needs. Ask the Sunport's administrator to update OpenOrange.",
+		error.status,
+	);
 }
 
 function listedModelIds(body: unknown): Set<string> | undefined {
@@ -86,13 +97,30 @@ async function request(
 	});
 
 	if (!response.ok) {
-		const detail = response.status === 401 || response.status === 403 ? " (invalid inference key?)" : "";
-		throw new OpenOrangeApiError(
-			`OpenOrange ${path} failed: ${response.status} ${response.statusText}${detail}`,
-			response.status,
-		);
+		const reason = await refusalReason(response);
+		const status = `${response.status}${response.statusText ? ` ${response.statusText}` : ""}`;
+		const failure = `OpenOrange ${path} failed: ${status}${reason ? `: ${reason}` : ""}`;
+		const hint = response.status === 401 ? " Check the inference key." : "";
+		throw new OpenOrangeApiError(`${/[.!?…]$/.test(failure) ? failure : `${failure}.`}${hint}`, response.status);
 	}
 	return (await response.json()) as unknown;
+}
+
+/** The Sunport's own words for a refusal: LiteLLM's `detail` or `error.message`, else the start of the body. */
+async function refusalReason(response: Response): Promise<string | undefined> {
+	const text = (await response.text().catch(() => "")).trim();
+	let body: unknown;
+	try {
+		body = JSON.parse(text);
+	} catch {
+		body = undefined;
+	}
+	const error = isRecord(body) ? body["error"] : undefined;
+	const reason =
+		(isRecord(body) ? stringOrUndefined(body["detail"]) : undefined) ??
+		(isRecord(error) ? stringOrUndefined(error["message"]) : undefined) ??
+		(body === undefined ? stringOrUndefined(text) : undefined);
+	return reason && reason.length > 300 ? `${reason.slice(0, 300)}…` : reason;
 }
 
 /**
