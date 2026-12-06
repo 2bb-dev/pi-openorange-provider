@@ -188,7 +188,8 @@ function toModel(
 	sunportUrl: string,
 ): Model<Api> {
 	const api = resolveApi(id, info, upstream);
-	const contextWindow = numberOrUndefined(info["max_input_tokens"]) ?? 128_000;
+	const legacyLimit = numberOrUndefined(info["max_tokens"]);
+	const contextWindow = numberOrUndefined(info["max_input_tokens"]) ?? legacyLimit ?? 128_000;
 	const reasoning =
 		booleanOrUndefined(info["pi_reasoning"]) ?? booleanOrUndefined(info["supports_reasoning"]) ?? false;
 	const thinkingLevelMap = toThinkingLevelMap(info["pi_thinking_level_map"]);
@@ -219,7 +220,7 @@ function toModel(
 			cacheWrite: perMillion(info["cache_creation_input_token_cost"]),
 		},
 		contextWindow,
-		maxTokens: numberOrUndefined(info["max_output_tokens"]) ?? Math.min(contextWindow, 16_384),
+		maxTokens: numberOrUndefined(info["max_output_tokens"]) ?? legacyLimit ?? Math.min(contextWindow, 16_384),
 		...(Object.keys(compat).length > 0 ? { compat: compat as Model<Api>["compat"] } : {}),
 	};
 	return model;

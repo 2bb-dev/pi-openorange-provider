@@ -15,6 +15,7 @@ const DEPLOYMENTS = [
 		litellm_params: { model: "anthropic/claude-sonnet-5-20260401" },
 		model_info: {
 			mode: "chat",
+			max_tokens: 1000,
 			max_input_tokens: 200_000,
 			max_output_tokens: 64_000,
 			input_cost_per_token: 0.000003,
@@ -112,6 +113,11 @@ describe("toModels", () => {
 			contextWindow: 200_000,
 			maxTokens: 64_000,
 		});
+	});
+
+	it("uses a legacy token limit when separate input and output limits are absent", () => {
+		const [model] = toModels([{ model_name: "custom/chat", model_info: { max_tokens: 1000 } }], SUNPORT);
+		expect(model).toMatchObject({ contextWindow: 1000, maxTokens: 1000 });
 	});
 
 	it("falls back to safe defaults when the Sunport omits metadata", () => {
