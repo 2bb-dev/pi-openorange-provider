@@ -185,7 +185,8 @@ function safeNormalize(value: string | undefined): string | undefined {
 }
 
 function belongsTo(model: Model<Api>, sunportUrl: string | undefined): boolean {
-	return sunportUrl ? model.baseUrl.startsWith(sunportUrl) : false;
+	const endpoint = URL.parse(model.baseUrl);
+	return endpoint?.protocol === "https:" && endpoint.origin === sunportUrl;
 }
 
 function sourceLabel(config: ResolvedConfig): string {
