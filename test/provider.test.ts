@@ -302,21 +302,25 @@ describe("refreshModels", () => {
 		expect(offline.getModels()).toHaveLength(2);
 	});
 
-	it("drops a catalog cached for another Sunport", async () => {
-		stubSunport();
-		const store = memoryStore();
-		const first = createOpenOrangeProvider();
-		await first.refreshModels?.(store.context(credential, true));
+	it.each(["https://other.openorange.ai", `${SUNPORT}:8443`, `${SUNPORT}.example`])(
+		"drops a catalog cached for another origin (%s)",
+		async (cachedSunport) => {
+			stubSunport();
+			const store = memoryStore();
+			const first = createOpenOrangeProvider();
+			await first.refreshModels?.(
+				store.context(
+					{ ...credential, env: { OPENORANGE_BASE_URL: cachedSunport } },
+					true,
+				),
+			);
+			expect(first.getModels()).toHaveLength(2);
 
-		const other = createOpenOrangeProvider();
-		await other.refreshModels?.(
-			store.context(
-				{ ...credential, env: { OPENORANGE_BASE_URL: "https://other.openorange.ai" } },
-				false,
-			),
-		);
-		expect(other.getModels()).toEqual([]);
-	});
+			const offline = createOpenOrangeProvider();
+			await offline.refreshModels?.(store.context(credential, false));
+			expect(offline.getModels()).toEqual([]);
+		},
+	);
 
 	it("does nothing without configuration", async () => {
 		const fetchMock = stubSunport();
