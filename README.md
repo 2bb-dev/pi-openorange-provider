@@ -50,13 +50,14 @@ and capabilities. Deployments that are not chat models (embeddings, speech,
 images, video) and per-subscription slot aliases (`openai/gpt-5.5/2`) are
 hidden.
 
-**Routing.** Each deployment declares its Pi protocol in `model_info.pi_api`
-(the same contract OpenOrange Code uses): `openai-responses` models go to
-`POST /v1/responses` so reasoning summaries and encrypted reasoning replay work,
-`anthropic/*` models go to the Sunport's Anthropic surface
-(`POST /v1/messages`) for native prompt caching and thinking, and everything
-else uses `POST /v1/chat/completions`. Without `pi_api`, `mode: responses`
-selects the Responses surface and Claude aliases the Anthropic one.
+**Routing.** Pi reads each deployment's protocol from `model_info.pi_api`.
+`openai-responses` uses `POST /v1/responses` for reasoning summaries and
+encrypted reasoning replay. `anthropic-messages` uses `POST /v1/messages`
+for native prompt caching and thinking. `openai-completions` uses
+`POST /v1/chat/completions`.
+If the field is missing or unrecognized, Pi uses Responses for `mode: responses`.
+Otherwise it uses Anthropic Messages when the model name or upstream name
+identifies Anthropic or Claude, and Chat Completions for everything else.
 
 **Capabilities.** Deployments proxied through the OpenOrange upstream carry no
 LiteLLM `supports_*` flags, so thinking and vision come from the Sunport's Pi
