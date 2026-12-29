@@ -43,7 +43,7 @@ export function createOpenOrangeProvider(): Provider<Api> {
 					const entered = await interaction.prompt({
 						type: "text",
 						message: "OpenOrange Sunport address",
-						placeholder: process.env[BASE_URL_ENV] ?? "https://your-sunport.openorange.cloud",
+						placeholder: process.env[BASE_URL_ENV] ?? "https://brannoway.openorange.cloud",
 					});
 					const sunportUrl = normalizeBaseUrl(entered.trim() || process.env[BASE_URL_ENV] || "");
 

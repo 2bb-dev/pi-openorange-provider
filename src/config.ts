@@ -1,7 +1,7 @@
 export const PROVIDER_ID = "openorange";
 export const PROVIDER_NAME = "OpenOrange";
 
-/** Sunport root, e.g. https://your-sunport.openorange.cloud (LiteLLM is served from the apex host). */
+/** Sunport root, e.g. https://brannoway.openorange.cloud (LiteLLM is served from the apex host). */
 export const BASE_URL_ENV = "OPENORANGE_BASE_URL";
 /** Inference key (LiteLLM virtual key) created on the Sunport's API page. */
 export const API_KEY_ENV = "OPENORANGE_API_KEY";

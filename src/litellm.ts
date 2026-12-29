@@ -176,10 +176,9 @@ export function toModels(deployments: LitellmDeployment[], sunportUrl: string): 
 }
 
 /**
- * Deployments behind the Sunport's upstream proxy (`litellm_proxy/...`) carry no
- * LiteLLM capability flags, so the Sunport declares Pi metadata instead:
- * `pi_api`, `pi_reasoning`, `pi_thinking_level_map`, `pi_compat`. LiteLLM's own
- * `supports_*` flags are the fallback for directly-configured deployments.
+ * A Sunport tells Pi what a model can do in its own metadata: `pi_api`,
+ * `pi_reasoning`, `pi_thinking_level_map`, `pi_compat`. LiteLLM's own
+ * `supports_*` flags stand in where a deployment has none.
  */
 function toModel(
 	id: string,
@@ -210,8 +209,8 @@ function toModel(
 		baseUrl: api === "anthropic-messages" ? anthropicBaseUrl(sunportUrl) : openAiBaseUrl(sunportUrl),
 		reasoning,
 		...(reasoning && thinkingLevelMap ? { thinkingLevelMap } : {}),
-		// Vision is assumed unless the Sunport denies it: proxied Claude/GPT
-		// deployments omit `supports_vision`, and Pi silently drops images otherwise.
+		// Vision is assumed unless the Sunport denies it: where `supports_vision` is
+		// missing, Pi would silently drop images otherwise.
 		input: booleanOrUndefined(info["supports_vision"]) === false ? ["text"] : ["text", "image"],
 		cost: {
 			input: perMillion(info["input_cost_per_token"]),

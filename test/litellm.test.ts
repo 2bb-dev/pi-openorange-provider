@@ -28,7 +28,7 @@ const DEPLOYMENTS = [
 	},
 	{
 		model_name: "openai/gpt-5.5",
-		litellm_params: { model: "litellm_proxy/chatgpt/gpt-5.5" },
+		litellm_params: { model: "litellm_proxy/openai/gpt-5.5" },
 		model_info: { mode: "responses", max_input_tokens: 1_050_000, supports_reasoning: true },
 	},
 	{ model_name: "openai/gpt-5.5/2", model_info: { mode: "responses" } },
@@ -37,8 +37,7 @@ const DEPLOYMENTS = [
 	{ model_name: "runwayml/gen4.5", model_info: { mode: "video_generation" } },
 ];
 
-/** Deployments as a Sunport renders them behind its upstream proxy: no
- * LiteLLM `supports_*` flags, Pi metadata instead. */
+/** Deployments with a Sunport's Pi metadata and no LiteLLM `supports_*` flags. */
 const PROXIED = [
 	{
 		model_name: "anthropic/claude-haiku-4-5",

@@ -1,7 +1,7 @@
 // Live checks against a real OpenOrange Sunport. Skipped unless both
 // OPENORANGE_BASE_URL and OPENORANGE_API_KEY are set:
 //
-//   OPENORANGE_BASE_URL=https://your-sunport.openorange.cloud OPENORANGE_API_KEY=sk-... \
+//   OPENORANGE_BASE_URL=https://brannoway.openorange.cloud OPENORANGE_API_KEY=sk-... \
 //     OPENORANGE_LIVE_MODEL=openai/gpt-5.6-luna npx vitest run test/live.test.ts
 //
 // These calls cost real tokens (~15k input per request).
