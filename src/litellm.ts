@@ -130,8 +130,8 @@ async function refusalReason(response: Response): Promise<string | undefined> {
  */
 const CHAT_MODES = new Set(["chat", "completion", "responses"]);
 
-/** OpenOrange renders per-subscription-slot aliases such as `openai/gpt-5.5/2`. */
-const SLOT_ALIAS = /\/\d+$/;
+/** A Sunport can list a model again with a number, such as `openai/gpt-5.5/2`. */
+const NUMBERED_COPY = /\/\d+$/;
 
 /**
  * Pi request protocols an OpenOrange deployment may declare in `model_info.pi_api`.
@@ -163,7 +163,7 @@ export function toModels(deployments: LitellmDeployment[], sunportUrl: string): 
 
 	for (const deployment of deployments) {
 		const id = deployment.model_name?.trim();
-		if (!id || seen.has(id) || SLOT_ALIAS.test(id)) continue;
+		if (!id || seen.has(id) || NUMBERED_COPY.test(id)) continue;
 
 		const info = deployment.model_info ?? {};
 		const mode = stringOrUndefined(info["mode"])?.toLowerCase();
@@ -176,10 +176,9 @@ export function toModels(deployments: LitellmDeployment[], sunportUrl: string): 
 }
 
 /**
- * Deployments behind the Sunport's upstream proxy (`litellm_proxy/...`) carry no
- * LiteLLM capability flags, so the Sunport declares Pi metadata instead:
- * `pi_api`, `pi_reasoning`, `pi_thinking_level_map`, `pi_compat`. LiteLLM's own
- * `supports_*` flags are the fallback for directly-configured deployments.
+ * A Sunport tells Pi what a model can do in its own metadata: `pi_api`,
+ * `pi_reasoning`, `pi_thinking_level_map`, `pi_compat`. LiteLLM's own
+ * `supports_*` flags stand in where a deployment has none.
  */
 function toModel(
 	id: string,
@@ -210,8 +209,8 @@ function toModel(
 		baseUrl: api === "anthropic-messages" ? anthropicBaseUrl(sunportUrl) : openAiBaseUrl(sunportUrl),
 		reasoning,
 		...(reasoning && thinkingLevelMap ? { thinkingLevelMap } : {}),
-		// Vision is assumed unless the Sunport denies it: proxied Claude/GPT
-		// deployments omit `supports_vision`, and Pi silently drops images otherwise.
+		// Vision is assumed unless the Sunport denies it: where `supports_vision` is
+		// missing, Pi would silently drop images otherwise.
 		input: booleanOrUndefined(info["supports_vision"]) === false ? ["text"] : ["text", "image"],
 		cost: {
 			input: perMillion(info["input_cost_per_token"]),
