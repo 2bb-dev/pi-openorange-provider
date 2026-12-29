@@ -130,8 +130,8 @@ async function refusalReason(response: Response): Promise<string | undefined> {
  */
 const CHAT_MODES = new Set(["chat", "completion", "responses"]);
 
-/** OpenOrange renders per-subscription-slot aliases such as `openai/gpt-5.5/2`. */
-const SLOT_ALIAS = /\/\d+$/;
+/** A Sunport can list a model again with a number, such as `openai/gpt-5.5/2`. */
+const NUMBERED_COPY = /\/\d+$/;
 
 /**
  * Pi request protocols an OpenOrange deployment may declare in `model_info.pi_api`.
@@ -163,7 +163,7 @@ export function toModels(deployments: LitellmDeployment[], sunportUrl: string): 
 
 	for (const deployment of deployments) {
 		const id = deployment.model_name?.trim();
-		if (!id || seen.has(id) || SLOT_ALIAS.test(id)) continue;
+		if (!id || seen.has(id) || NUMBERED_COPY.test(id)) continue;
 
 		const info = deployment.model_info ?? {};
 		const mode = stringOrUndefined(info["mode"])?.toLowerCase();

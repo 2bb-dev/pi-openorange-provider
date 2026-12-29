@@ -92,7 +92,7 @@ const PROXIED = [
 describe("toModels", () => {
 	const models = toModels(DEPLOYMENTS, SUNPORT);
 
-	it("keeps only chat-capable deployments and drops slot aliases", () => {
+	it("keeps only chat-capable deployments and drops numbered copies", () => {
 		expect(models.map((model) => model.id)).toEqual(["anthropic/claude-sonnet-5", "openai/gpt-5.5"]);
 	});
 
