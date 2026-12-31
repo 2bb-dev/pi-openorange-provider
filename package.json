@@ -1,13 +1,17 @@
 {
   "name": "@2bb/pi-openorange-provider",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "Pi model provider for OpenOrange Sunports (LiteLLM inference endpoint)",
-  "keywords": ["pi-package"],
+  "keywords": [
+    "pi-package"
+  ],
   "license": "UNLICENSED",
   "pi": {
-    "extensions": ["./extensions/openorange.ts"]
+    "extensions": [
+      "./extensions/openorange.ts"
+    ]
   },
   "scripts": {
     "test": "vitest run",
