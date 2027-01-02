@@ -1,105 +1,13 @@
-# pi-openorange-provider
+# Moved to `@openorangeai/pi-provider`
 
-Pi extension that registers **OpenOrange** as a model provider, so `/login` can
-sign in to an OpenOrange Sunport and `/model` can pick any model that Sunport
-serves.
+The OpenOrange provider for Pi is now on npm: [@openorangeai/pi-provider](https://www.npmjs.com/package/@openorangeai/pi-provider).
+Its code is at [OpenOrangeAI/pi-provider](https://github.com/OpenOrangeAI/pi-provider).
 
-## Install
-
-```bash
-pi install git:github.com/2bb-dev/pi-openorange-provider
-```
-
-Try it without installing:
+To switch, run these two commands. Your sign-in stays:
 
 ```bash
-pi -e git:github.com/2bb-dev/pi-openorange-provider
+pi remove git:github.com/2bb-dev/pi-openorange-provider
+pi install npm:@openorangeai/pi-provider
 ```
 
-## Sign in
-
-```text
-/login  →  Sign in with an API key  →  OpenOrange
-```
-
-The flow asks for two things:
-
-1. **Sunport address** — the base URL your Sunport shows with the key, e.g.
-   `https://brannoway.openorange.cloud`, with or without `/v1`. It isn't the
-   address in your browser, which starts with `web.`. Prefilled from
-   `OPENORANGE_BASE_URL`. Only public HTTPS hosts are accepted; loopback/plain
-   HTTP is rejected.
-2. **Inference key** — a model key (`sk-...`) from your Sunport. Make your own
-   under **Settings** › **Personal keys** › **Model keys**, or an administrator
-   makes one under **API** › **Model API keys**.
-
-Login verifies the key against the Sunport and stores it in
-`~/.pi/agent/auth.json`. `/login openorange` jumps straight to it.
-
-Headless/CI use needs no login:
-
-```bash
-export OPENORANGE_BASE_URL=https://brannoway.openorange.cloud
-export OPENORANGE_API_KEY=sk-...
-```
-
-## What it does
-
-**Model catalog.** The model list is fetched from the Sunport
-(`GET /v1/model/info`, limited to the models `GET /v1/models` lists) with your
-key, so you see exactly the models that key may use (on a free trial, only the
-models the trial includes), with the Sunport's own context windows, pricing,
-and capabilities. Deployments that are not chat models (embeddings, speech,
-images, video) and numbered copies of a model (`openai/gpt-5.5/2`) are hidden.
-
-**Routing.** Pi reads each deployment's protocol from `model_info.pi_api`.
-`openai-responses` uses `POST /v1/responses` for reasoning summaries and
-encrypted reasoning replay. `anthropic-messages` uses `POST /v1/messages`
-for native prompt caching and thinking. `openai-completions` uses
-`POST /v1/chat/completions`.
-If the field is missing or unrecognized, Pi uses Responses for `mode: responses`.
-Otherwise it uses Anthropic Messages when the model name or upstream name
-identifies Anthropic or Claude, and Chat Completions for everything else.
-
-**Capabilities.** Thinking comes from the Sunport's Pi metadata: `pi_reasoning`,
-`pi_thinking_level_map`, and `pi_compat` (for example `forceAdaptiveThinking`,
-which Claude Sonnet 5 / Opus 4.8+ / Fable 5 / Haiku 5.5 need and is applied by
-default for them), or else from `supports_reasoning`. Image input is enabled
-unless the Sunport sets `supports_vision: false`; Pi drops images for text-only
-models before the request is sent.
-
-**Spend.** Your Sunport counts each request under the key that made it: **API**
-shows each key's requests and charges, and **Requests** lists the calls.
-
-**Prompt caching.** On Anthropic Messages, Pi already sends `cache_control`
-blocks, and on Responses, `prompt_cache_key`. On Chat Completions, Pi sends that
-key only to `api.openai.com`; this extension adds it for your Sunport, keyed by
-the Pi session id. It is skipped when the caller disables caching or already set
-a key.
-
-## Development
-
-`.npmrc` sets `omit=dev` so installing this package into Pi does not pull the
-test toolchain. Ask for dev dependencies explicitly:
-
-```bash
-npm install --include=dev
-npm test
-npm run typecheck
-```
-
-`test/live.test.ts` runs against a real Sunport and is skipped unless
-credentials are present. It costs real tokens (~15k input per request):
-
-```bash
-OPENORANGE_BASE_URL=https://brannoway.openorange.cloud OPENORANGE_API_KEY=sk-... \
-  OPENORANGE_LIVE_MODEL=openai/gpt-5.6-luna npx vitest run test/live.test.ts
-```
-
-| Path | Purpose |
-| --- | --- |
-| `extensions/openorange.ts` | Pi entry point; registers the provider |
-| `src/provider.ts` | Provider: login, auth resolution, model refresh, streaming |
-| `src/litellm.ts` | LiteLLM client and catalog → Pi model mapping (`pi_*` metadata) |
-| `src/payload.ts` | Cache-affinity and spend-attribution payload fields |
-| `src/config.ts` | Sunport address rules and endpoint layout |
+This version keeps working, but it gets no more updates.
